@@ -1,0 +1,41 @@
+//! Core policy evaluation engine for Solana DAO governance.
+//! Evaluates policy packs against on‑chain contexts and off‑chain signals.
+
+pub mod evaluator;
+pub mod context;
+pub mod errors;
+
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+
+/// A single rule within a governance policy.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PolicyRule {
+    pub id: String,
+    pub description: String,
+    /// Rule type: "limit", "rolling_window", "role_check", etc.
+    #[serde(rename = "type")]
+    pub rule_type: String,
+    pub params: HashMap<String, serde_json::Value>,
+}
+
+/// A versioned governance policy pack.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Policy {
+    pub version: u32,
+    pub id: String,
+    pub scope: String,           // e.g. "treasury", "voting"
+    pub rules: Vec<PolicyRule>,
+}
+
+/// The result of evaluating a policy against a context.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum Verdict {
+    Allow,
+    Deny { reason: String },
+    Escalate { role: String, reason: String },
+}
+
+pub use evaluator::evaluate_policy;
+pub use context::EvaluationContext;
+pub use errors::EngineError;

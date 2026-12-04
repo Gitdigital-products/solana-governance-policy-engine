@@ -1,0 +1,99 @@
+import { Policy, PolicyVersionRecord } from './types';
+import { validatePolicySchema } from './schema';
+
+export class PolicyRegistry {
+  private store = new Map<string, Map<string, PolicyVersionRecord>>();
+  private active = new Map<string, string>();     // policyId → version
+  private shadow = new Map<string, string>();     // policyId → shadow version
+
+  /** Register a new version; first version auto‑activates. */
+  register(policy: Policy): void {
+    if (!validatePolicySchema(policy)) {
+      throw new Error(
+        `Invalid policy schema: ${JSON.stringify(validatePolicySchema.errors)}`
+      );
+    }
+
+    const family = this.store.get(policy.id) ?? new Map();
+    if (family.has(policy.version)) {
+      throw new Error(`Version ${policy.version} already exists for ${policy.id}`);
+    }
+
+    const record: PolicyVersionRecord = {
+      policy,
+      active: false,
+      shadow: false,
+      registeredAt: new Date().toISOString(),
+    };
+    family.set(policy.version, record);
+    this.store.set(policy.id, family);
+
+    if (!this.active.has(policy.id)) {
+      this.activate(policy.id, policy.version);
+    }
+  }
+
+  /** Atomically switch the active version. */
+  activate(policyId: string, version: string): boolean {
+    const family = this.store.get(policyId);
+    if (!family?.has(version)) return false;
+
+    // Deactivate current
+    const current = this.active.get(policyId);
+    if (current) family.get(current)!.active = false;
+
+    family.get(version)!.active = true;
+    this.active.set(policyId, version);
+    return true;
+  }
+
+  /** Enable shadow mode for a candidate version (does not affect live traffic). */
+  enableShadow(policyId: string, version: string): boolean {
+    const family = this.store.get(policyId);
+    if (!family?.has(version)) return false;
+
+    const currentShadow = this.shadow.get(policyId);
+    if (currentShadow) family.get(currentShadow)!.shadow = false;
+
+    family.get(version)!.shadow = true;
+    this.shadow.set(policyId, version);
+    return true;
+  }
+
+  /** Retrieve the live policy (the engine should call this for enforcement). */
+  getActive(policyId: string): Policy | undefined {
+    const version = this.active.get(policyId);
+    return version ? this.store.get(policyId)?.get(version)?.policy : undefined;
+  }
+
+  /** Retrieve the shadow candidate (for comparison against live traffic). */
+  getShadow(policyId: string): Policy | undefined {
+    const version = this.shadow.get(policyId);
+    return version ? this.store.get(policyId)?.get(version)?.policy : undefined;
+  }
+
+  /** Roll back to the previous version in semver order. */
+  rollback(policyId: string): boolean {
+    const versions = this.listVersions(policyId);
+    if (versions.length < 2) return false;
+
+    const currentIdx = versions.findIndex(
+      (v) => v.policy.version === this.active.get(policyId)
+    );
+    if (currentIdx <= 0) return false;
+
+    return this.activate(policyId, versions[currentIdx - 1].policy.version);
+  }
+
+  /** All versions for a family, sorted by semver ascending. */
+  listVersions(policyId: string): PolicyVersionRecord[] {
+    const family = this.store.get(policyId);
+    return family
+      ? Array.from(family.values()).sort((a, b) =>
+          a.policy.version.localeCompare(b.policy.version, undefined, {
+            numeric: true,
+          })
+        )
+      : [];
+  }
+}

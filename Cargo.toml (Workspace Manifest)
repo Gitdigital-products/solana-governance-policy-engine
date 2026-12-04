@@ -1,0 +1,25 @@
+[workspace]
+members = [
+    "crates/engine",
+    "crates/cli",
+    "crates/wasm",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/Connect-Guard/governance-policy-engine"[workspace]
+members = [
+    "crates/engine",
+    "crates/cli",
+    "crates/wasm",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/Connect-Guard/governance-policy-engine"

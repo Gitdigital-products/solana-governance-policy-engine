@@ -1,0 +1,18 @@
+version: 1
+id: treasury-basic-guardrails
+scope: treasury
+rules:
+  - id: max-single-transfer
+    description: Prevent large single transfers without elevated approval.
+    type: limit
+    params:
+      max_amount: 10000
+      currency: USDC
+      escalation_role: treasury-committee
+
+  - id: daily-outflow-cap
+    description: Cap total daily outflows from the treasury.
+    type: rolling_window
+    params:
+      window: 24h
+      max_outflow: 50000

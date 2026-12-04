@@ -1,0 +1,29 @@
+v2 – adds hosting‑provider detection (shadow candidate):
+
+{
+  "id": "vpn-detection",
+  "version": "1.1.0",
+  "name": "VPN Detection Policy v2",
+  "description": "Adds hosting‑provider detection and review action.",
+  "rules": [
+    {
+      "id": "block-vpn",
+      "description": "Deny if flagged as VPN by any provider",
+      "config": {
+        "providers": ["ProxyCheck", "Blackbox", "zowi"],
+        "action": "DENY"
+      }
+    },
+    {
+      "id": "hosting-only",
+      "description": "Flag hosting/cloud IPs for review",
+      "config": { "source": "Blackbox", "action": "REVIEW" }
+    },
+    {
+      "id": "tor-exit",
+      "description": "Deny Tor exit nodes",
+      "config": { "source": "local-tor", "action": "DENY" }
+    }
+  ],
+  "createdAt": "2026-02-01T09:30:00Z"
+}

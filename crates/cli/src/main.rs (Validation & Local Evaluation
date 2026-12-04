@@ -1,0 +1,55 @@
+use clap::{Parser, Subcommand};
+use governance_engine::{evaluate_policy, EvaluationContext, Policy, Verdict};
+use std::fs;
+use std::path::PathBuf;
+
+#[derive(Parser)]
+#[command(name = "gpe", about = "Governance Policy Engine CLI")]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Validate a policy YAML file against POLICY_SCHEMA.json
+    Validate { path: PathBuf },
+    /// Evaluate a policy against a simple context
+    Evaluate {
+        path: PathBuf,
+        #[arg(long, default_value = "0")]
+        amount: u64,
+        #[arg(long, default_value = "0")]
+        daily_outflow: u64,
+    },
+}
+
+fn main() -> anyhow::Result<()> {
+    let cli = Cli::parse();
+
+    match cli.command {
+        Commands::Validate { path } => {
+            let content = fs::read_to_string(&path)?;
+            let policy: Policy = serde_yaml::from_str(&content)?;
+            println!("Policy '{}' (v{}) is structurally valid.", policy.id, policy.version);
+            // In production, also validate against POLICY_SCHEMA.json using jsonschema crate.
+        }
+        Commands::Evaluate { path, amount, daily_outflow } => {
+            let content = fs::read_to_string(&path)?;
+            let policy: Policy = serde_yaml::from_str(&content)?;
+            let context = EvaluationContext {
+                amount,
+                daily_outflow,
+                roles: Default::default(),
+                timestamp: 0,
+            };
+            let verdict = evaluate_policy(&policy, &context)?;
+            match verdict {
+                Verdict::Allow => println!("✅ ALLOW"),
+                Verdict::Deny { reason } => println!("❌ DENY: {}", reason),
+                Verdict::Escalate { role, reason } => println!("⚠️ ESCALATE to {}: {}", role, reason),
+            }
+        }
+    }
+    Ok(())
+}

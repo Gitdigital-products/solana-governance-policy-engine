@@ -1,0 +1,39 @@
+import { Policy, PolicyRule } from './types';
+
+export interface ShadowDiff {
+  ruleId: string;
+  liveAction: string | undefined;
+  shadowAction: string | undefined;
+  changed: boolean;
+}
+
+/**
+ * Compare the live and shadow policies rule‑by‑rule.
+ * The engine can call this after evaluating a login attempt against both policies.
+ */
+export function compareShadow(
+  live: Policy,
+  shadow: Policy
+): ShadowDiff[] {
+  const liveMap = new Map(live.rules.map((r) => [r.id, r]));
+  const shadowMap = new Map(shadow.rules.map((r) => [r.id, r]));
+
+  const allRuleIds = new Set([...liveMap.keys(), ...shadowMap.keys()]);
+  const diffs: ShadowDiff[] = [];
+
+  for (const id of allRuleIds) {
+    const liveRule = liveMap.get(id);
+    const shadowRule = shadowMap.get(id);
+    const liveAction = liveRule?.config?.action as string | undefined;
+    const shadowAction = shadowRule?.config?.action as string | undefined;
+
+    diffs.push({
+      ruleId: id,
+      liveAction,
+      shadowAction,
+      changed: liveAction !== shadowAction,
+    });
+  }
+
+  return diffs;
+}

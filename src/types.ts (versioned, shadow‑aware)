@@ -1,0 +1,23 @@
+export interface PolicyRule {
+  id: string;
+  description: string;
+  config: Record<string, unknown>;
+}
+
+export interface Policy {
+  id: string;               // stable family ID (e.g. "vpn-detection")
+  version: string;          // semver, e.g. "1.0.0"
+  name: string;
+  description?: string;
+  rules: PolicyRule[];
+  createdAt: string;        // ISO‑8601
+  metadata?: Record<string, unknown>;
+}
+
+/** A policy version packaged with its activation state. */
+export interface PolicyVersionRecord {
+  policy: Policy;
+  active: boolean;
+  shadow: boolean;          // true when running in shadow mode
+  registeredAt: string;
+}

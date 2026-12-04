@@ -1,0 +1,36 @@
+governance-policy-engine/
+├── Cargo.toml                 # workspace manifest
+├── README.md
+├── LICENSE                    # Apache‑2.0 (matches Connect‑Guard)
+├── POLICY_SCHEMA.json         # JSON Schema for policy validation
+├── .github/
+│   └── workflows/
+│       ├── ci.yml
+│       └── policy-validation.yml
+├── crates/
+│   ├── engine/                # core policy evaluation library
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       ├── lib.rs
+│   │       ├── evaluator.rs
+│   │       ├── context.rs
+│   │       └── errors.rs
+│   ├── cli/                   # command‑line validator / runner
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── main.rs
+│   └── wasm/                  # WASM bindings for client SDKs
+│       ├── Cargo.toml
+│       └── src/
+│           └── lib.rs
+├── examples/
+│   ├── treasury-limits/
+│   │   └── treasury-basic-guardrails.yaml
+│   ├── multisig-thresholds/
+│   │   └── multisig-default.yaml
+│   └── voting-parameters/
+│       └── voting-standard.yaml
+└── specs/
+    ├── policy-model.md
+    ├── integration-patterns.md
+    └── versioning.md

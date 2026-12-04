@@ -1,0 +1,17 @@
+Policy-registry/
+├── README.md
+├── LICENSE                     # Apache‑2.0 (matches Verifier / Attestation‑Service)
+├── package.json                # TypeScript, Ajv, Jest
+├── tsconfig.json
+├── .gitignore
+├── src/
+│   ├── index.ts
+│   ├── types.ts                # Policy, PolicyRule, PolicyVersion
+│   ├── schema.ts               # JSON‑Schema (Ajv) for policies
+│   ├── registry.ts             # Versioned store + activate/rollback/shadow
+│   └── shadow.ts               # Shadow‑mode comparison logic
+├── policies/
+│   ├── vpn-detection-v1.json
+│   └── vpn-detection-v2.json
+└── tests/
+    └── registry.test.ts

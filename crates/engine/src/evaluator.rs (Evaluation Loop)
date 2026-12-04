@@ -1,0 +1,77 @@
+use crate::context::EvaluationContext;
+use crate::{Policy, Verdict};
+use crate::errors::EngineError;
+
+/// Evaluates all rules in a policy against the given context.
+/// Returns the first Deny or Escalate verdict, or Allow if all pass.
+pub fn evaluate_policy(
+    policy: &Policy,
+    context: &EvaluationContext,
+) -> Result<Verdict, EngineError> {
+    for rule in &policy.rules {
+        let verdict = match rule.rule_type.as_str() {
+            "limit" => evaluate_limit(rule, context)?,
+            "rolling_window" => evaluate_rolling_window(rule, context)?,
+            "role_check" => evaluate_role_check(rule, context)?,
+            _ => return Err(EngineError::UnknownRuleType(rule.rule_type.clone())),
+        };
+
+        match verdict {
+            Verdict::Allow => continue,
+            other => return Ok(other), // first non‑Allow verdict short‑circuits
+        }
+    }
+    Ok(Verdict::Allow)
+}
+
+fn evaluate_limit(
+    rule: &crate::PolicyRule,
+    context: &EvaluationContext,
+) -> Result<Verdict, EngineError> {
+    let max_amount = rule.params.get("max_amount")
+        .and_then(|v| v.as_u64())
+        .ok_or_else(|| EngineError::InvalidParam("max_amount".into()))?;
+
+    if context.amount > max_amount {
+        let escalation = rule.params.get("escalation_role")
+            .and_then(|v| v.as_str())
+            .unwrap_or("admin");
+        return Ok(Verdict::Escalate {
+            role: escalation.to_string(),
+            reason: format!("amount {} exceeds limit {}", context.amount, max_amount),
+        });
+    }
+    Ok(Verdict::Allow)
+}
+
+fn evaluate_rolling_window(
+    rule: &crate::PolicyRule,
+    context: &EvaluationContext,
+) -> Result<Verdict, EngineError> {
+    let max_outflow = rule.params.get("max_outflow")
+        .and_then(|v| v.as_u64())
+        .ok_or_else(|| EngineError::InvalidParam("max_outflow".into()))?;
+
+    if context.daily_outflow > max_outflow {
+        return Ok(Verdict::Deny {
+            reason: format!("daily outflow {} exceeds cap {}", context.daily_outflow, max_outflow),
+        });
+    }
+    Ok(Verdict::Allow)
+}
+
+fn evaluate_role_check(
+    rule: &crate::PolicyRule,
+    context: &EvaluationContext,
+) -> Result<Verdict, EngineError> {
+    let required_role = rule.params.get("required_role")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| EngineError::InvalidParam("required_role".into()))?;
+
+    if !context.roles.contains(required_role) {
+        return Ok(Verdict::Deny {
+            reason: format!("missing required role: {}", required_role),
+        });
+    }
+    Ok(Verdict::Allow)
+}
